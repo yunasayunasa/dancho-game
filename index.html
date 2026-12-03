@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="ナルメアとシエテ、どっちが「団長ちゃん」と呼んだか一瞬で見極めてフリックする反射ミニゲーム。グラブル二次創作。">
+  <meta property="og:title" content="団長ちゃんげーむ">
+  <meta property="og:description" content="どっちが呼んだか一瞬で見極めてフリック！ グラブル二次創作・反射ミニゲーム">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yunasayunasa.github.io/dancho-game/">
+  <meta property="og:image" content="https://yunasayunasa.github.io/dancho-game/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="団長ちゃんげーむ">
+  <meta name="twitter:description" content="どっちが呼んだか一瞬で見極めてフリック！ グラブル二次創作・反射ミニゲーム">
+  <meta name="twitter:image" content="https://yunasayunasa.github.io/dancho-game/ogp.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>団長ちゃんげーむ</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./js/config.js"></script>
+  <script defer src="./js/generator.js"></script>
+  <script defer src="./js/bubbles.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/main.js"></script>
+</head>
+<body data-sky="day">
+  <div id="app" class="app-shell">
+    <!-- Sky & Drifting Clouds Background -->
+    <div class="sky-layer" aria-hidden="true">
+      <svg class="clouds-svg" viewBox="0 0 400 720" preserveAspectRatio="xMidYMid slice">
+        <g class="cloud cloud-1" fill="#ffffff" opacity="0.88">
+          <circle cx="65" cy="110" r="26" />
+          <circle cx="96" cy="98" r="34" />
+          <circle cx="132" cy="112" r="24" />
+          <rect x="64" y="110" width="68" height="26" rx="13" />
+        </g>
+        <g class="cloud cloud-2" fill="#ffffff" opacity="0.78">
+          <circle cx="265" cy="182" r="22" />
+          <circle cx="295" cy="172" r="29" />
+          <circle cx="326" cy="184" r="20" />
+          <rect x="264" y="182" width="62" height="22" rx="11" />
+        </g>
+        <g class="cloud cloud-3" fill="#ffffff" opacity="0.65">
+          <circle cx="120" cy="310" r="30" />
+          <circle cx="158" cy="296" r="38" />
+          <circle cx="196" cy="312" r="26" />
+          <rect x="118" y="310" width="80" height="28" rx="14" />
+        </g>
+        <g class="cloud cloud-4" fill="#ffffff" opacity="0.5">
+          <circle cx="40" cy="540" r="32" />
+          <circle cx="84" cy="526" r="42" />
+          <circle cx="128" cy="544" r="28" />
+          <rect x="38" y="540" width="92" height="32" rx="16" />
+        </g>
+      </svg>
+
+      <!-- Manga Speed Lines (fade in at higher levels) -->
+      <svg id="speed-lines-svg" class="speed-lines-svg" viewBox="0 0 400 720" preserveAspectRatio="none">
+        <g stroke="#ffffff" stroke-linecap="round">
+          <line x1="0" y1="60" x2="72" y2="112" stroke-width="3" />
+          <line x1="400" y1="68" x2="326" y2="120" stroke-width="3" />
+          <line x1="0" y1="180" x2="58" y2="205" stroke-width="2.5" />
+          <line x1="400" y1="190" x2="340" y2="214" stroke-width="2.5" />
+          <line x1="0" y1="320" x2="50" y2="320" stroke-width="3.5" />
+          <line x1="400" y1="326" x2="348" y2="326" stroke-width="3.5" />
+          <line x1="0" y1="450" x2="64" y2="418" stroke-width="2.5" />
+          <line x1="400" y1="458" x2="334" y2="424" stroke-width="2.5" />
+          <line x1="30" y1="0" x2="88" y2="70" stroke-width="2.5" />
+          <line x1="370" y1="0" x2="312" y2="70" stroke-width="2.5" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Top Minimal HUD (No top timer bar) -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <span id="hud-level" class="hud-pill hud-lv">Lv.1</span>
+        <span class="hud-best">BEST <strong id="hud-best-val">0</strong></span>
+      </div>
+      <div class="hud-center">
+        <span id="hud-streak" class="hud-streak">0</span>
+        <span class="hud-streak-unit">連続</span>
+      </div>
+      <div class="hud-right">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="サウンド切替" title="サウンド切替">
+          <span id="mute-icon">♪ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Upper-Middle Stage: Characters + SVG Bubbles + Popups -->
+    <main id="play-area" class="play-area">
+      <div class="stage-inner">
+        <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+
+        <!-- Character Layer -->
+        <div class="characters-layer">
+          <div id="char-left" class="char-slot char-left is-idle">
+            <div class="char-shadow"></div>
+            <img src="./assets/narmaya.png" alt="ナルメア" class="char-img" draggable="false">
+            <div id="popup-left" class="char-popup" aria-hidden="true"></div>
+          </div>
+
+          <div id="char-right" class="char-slot char-right is-idle">
+            <div class="char-shadow"></div>
+            <img src="./assets/seofon.png" alt="シエテ" class="char-img" draggable="false">
+            <div id="popup-right" class="char-popup" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <!-- Unified SVG Bubble + Tail + Perimeter Timer Layer -->
+        <svg id="bubble-svg" class="bubble-svg" viewBox="0 0 390 450" aria-hidden="true"></svg>
+      </div>
+
+      <!-- Bottom 1/3 Dedicated Flick Control Zone -->
+      <section id="flick-zone" class="flick-zone" aria-label="フリック操作エリア">
+        <div class="flick-track">
+          <button id="btn-tap-left" class="side-guide side-guide-left" type="button">
+            <span class="guide-arrow">←</span>
+            <span class="guide-name">ナルメア</span>
+          </button>
+
+          <div id="flick-knob" class="flick-knob" aria-hidden="true">
+            <span class="knob-arrows">◀ ▶</span>
+          </div>
+
+          <button id="btn-tap-right" class="side-guide side-guide-right" type="button">
+            <span class="guide-name">シエテ</span>
+            <span class="guide-arrow">→</span>
+          </button>
+        </div>
+        <p class="flick-hint">左右にフリックして返事！（PCは ← / → キー）</p>
+      </section>
+    </main>
+
+    <!-- Title Overlay -->
+    <section id="screen-title" class="overlay-screen is-visible" aria-label="タイトル画面">
+      <div class="overlay-card title-card">
+        <p class="eyebrow">グラブル二次創作・反射ミニゲーム</p>
+        <h1 class="game-title">団長ちゃんげーむ</h1>
+        <p class="title-sub">どっちが呼んだか一瞬で見極めてフリック！</p>
+
+        <div class="title-preview-pair" aria-hidden="true">
+          <div class="preview-chip preview-left">
+            <img src="./assets/narmaya.png" alt="" draggable="false">
+            <span>← ナルメア</span>
+          </div>
+          <div class="preview-vs">VS</div>
+          <div class="preview-chip preview-right">
+            <img src="./assets/seofon.png" alt="" draggable="false">
+            <span>シエテ →</span>
+          </div>
+        </div>
+
+        <ul class="rule-list">
+          <li><strong>基本：</strong>吹き出しの<strong>「とんがりの先端」</strong>が向いている方へフリック！</li>
+          <li><strong>板挟み（Lv4〜）：</strong>2人同時に呼ばれたら<strong>「文字が大きい方」</strong>へ！</li>
+        </ul>
+
+        <div class="title-best-line">
+          ベスト記録：<strong id="title-best-val">0</strong> 連続正解
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">スタート！</button>
+      </div>
+    </section>
+
+    <!-- Result Overlay -->
+    <section id="screen-result" class="overlay-screen" aria-label="リザルト画面">
+      <div class="overlay-card result-card">
+        <div id="result-new-best" class="new-best-badge" hidden>NEW BEST!</div>
+        <p class="result-label">連続正解</p>
+        <div class="result-score-row">
+          <span id="result-score" class="result-score">0</span>
+          <span class="result-unit">問</span>
+        </div>
+
+        <div class="result-meta">
+          <div class="result-meta-item">
+            <span class="meta-k">到達Lv</span>
+            <strong id="result-level" class="meta-v">Lv.1</strong>
+          </div>
+          <div class="result-meta-item">
+            <span class="meta-k">ベスト</span>
+            <strong id="result-best" class="meta-v">0問</strong>
+          </div>
+        </div>
+
+        <div class="result-title-box">
+          <span class="meta-k">称号</span>
+          <strong id="result-title" class="result-title-val">新米団長ちゃん</strong>
+        </div>
+
+        <p id="result-reason" class="result-reason">敗因テキスト</p>
+
+        <div class="result-actions">
+          <button id="btn-retry" class="primary-btn" type="button">もう1回遊ぶ</button>
+          <button id="btn-copy" class="secondary-btn" type="button">結果をテキストコピー</button>
+          <button id="btn-to-title" class="link-btn" type="button">タイトルに戻る</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

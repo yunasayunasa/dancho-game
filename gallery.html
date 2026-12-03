@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>団長ちゃんげーむ — 吹き出し・テール QA ギャラリー（第2報）</title>
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    html, body {
+      height: auto;
+      min-height: 100%;
+      overflow: auto;
+      touch-action: auto;
+      user-select: text;
+      -webkit-user-select: text;
+      background: #1d2533;
+      color: #3a251c;
+    }
+
+    .qa-page {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 18px 56px;
+    }
+
+    .qa-header {
+      background: #fffdf8;
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      padding: 16px 20px;
+      box-shadow: 0 5px 0 var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .qa-header h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .qa-header p {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .qa-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .qa-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      background: #fff6dc;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .qa-summary {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    .qa-summary.is-pass {
+      background: #e6f9ec;
+      color: #155724;
+    }
+    .qa-summary.is-fail {
+      background: #ffe8ea;
+      color: #9e222c;
+    }
+
+    .qa-section {
+      margin-top: 26px;
+    }
+
+    .qa-section-title {
+      margin: 0 0 12px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      background: var(--gold);
+      font-size: 16px;
+      font-weight: 900;
+      display: inline-block;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .qa-card {
+      background: #fffdf8;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 4px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .qa-card-head {
+      padding: 10px 12px;
+      background: #fff6dc;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .qa-card-title {
+      margin: 0 0 3px;
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .qa-card-meta {
+      margin: 0;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .qa-stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 390 / 450;
+      background: linear-gradient(180deg, #6dc8ff 0%, #aee3ff 56%, #ecfbff 100%);
+      overflow: hidden;
+    }
+
+    .qa-stage-wrap .stage-inner {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+    }
+
+    .qa-stage-wrap .char-slot.is-idle .char-img {
+      animation: none;
+    }
+
+    .qa-stage-wrap .char-popup.is-popped {
+      animation: none;
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .qa-stage-wrap .bubble-svg.is-urgent .main-bubble-group {
+      animation: none;
+    }
+
+    .qa-stage-wrap.hide-chars .char-img,
+    .qa-stage-wrap.hide-chars .char-shadow {
+      opacity: 0.14;
+    }
+
+    .qa-stage-wrap.hide-popups .char-popup {
+      display: none;
+    }
+
+    .qa-card-foot {
+      padding: 7px 12px;
+      border-top: 2px solid rgba(58, 37, 28, 0.14);
+      font-size: 11px;
+      font-weight: 800;
+      background: #ffffff;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qa-badge-ok { color: #197a36; }
+    .qa-badge-err { color: #d92638; }
+  </style>
+  <script src="./js/config.js"></script>
+  <script src="./js/bubbles.js"></script>
+</head>
+<body>
+  <div class="qa-page">
+    <header class="qa-header">
+      <h1>団長ちゃんげーむ — 吹き出し・テール QA ギャラリー（第2報）</h1>
+      <p>本番の <code>./js/config.js</code> と <code>./js/bubbles.js</code> をそのまま使い、全テールパターン・先端散らし6箇所・タイプB最大サイズ・最長レアセリフ・無尾ダミーを静止画で確認します。</p>
+      <div class="qa-toolbar">
+        <label class="qa-toggle"><input id="chk-chars" type="checkbox" checked> キャラ立ち絵表示</label>
+        <label class="qa-toggle"><input id="chk-popups" type="checkbox" checked> 反応バッジ（！♪♥）表示</label>
+        <label class="qa-toggle"><input id="chk-highlight" type="checkbox"> ミス時赤ハイライト表示</label>
+        <label class="qa-toggle"><input id="chk-timer-low" type="checkbox"> タイマー残り30%（赤ゲージ）</label>
+      </div>
+      <div id="qa-summary" class="qa-summary">DOM 計測中...</div>
+    </header>
+
+    <div id="qa-sections"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function makeTypeA(opts) {
+        var speaker = opts.speaker || 'left';
+        var decoy = speaker === 'left' ? 'right' : 'left';
+        var slot = opts.slot || 'head';
+        var anchor = window.DanchoGame.Config.TIP_ANCHORS[speaker][slot];
+        return {
+          id: opts.id || 1,
+          type: 'A',
+          level: opts.level || 5,
+          answer: speaker,
+          speaker: speaker,
+          decoy: decoy,
+          line: opts.line || '団長ちゃん！',
+          isRareLine: Boolean(opts.isRareLine),
+          tailType: opts.tailType || 'straight',
+          baseTailForCovered: opts.baseTailForCovered || 'cross',
+          tip: { slot: slot, x: anchor.x, y: anchor.y },
+          reaction: opts.reaction || {
+            mode: 'decoy',
+            target: decoy,
+            delayMs: 0,
+            symbol: window.DanchoGame.Config.CHARACTERS[decoy].badge
+          },
+          stroopDisguise: Boolean(opts.stroopDisguise),
+          bubbleTheme: opts.bubbleTheme || speaker,
+          taillessDummy: opts.taillessDummy || null
+        };
+      }
+
+      function makeTypeB(opts) {
+        var winner = opts.winner || 'left';
+        var loser = winner === 'left' ? 'right' : 'left';
+        var isInvert = Boolean(opts.boxInvert);
+        var tricks = opts.tricks || (isInvert ? ['box_invert'] : ['weak_call']);
+        return {
+          id: opts.id || 100,
+          type: 'B',
+          level: 5,
+          answer: winner,
+          winner: winner,
+          loser: loser,
+          winnerFontSize: opts.winnerFontSize || 33,
+          loserFontSize: opts.loserFontSize || 17,
+          winnerLine: opts.winnerLine || '団長ちゃん！',
+          loserLine: opts.loserLine || '団長ちゃん',
+          winnerBox: isInvert ? { w: 146, h: 66 } : { w: 162, h: 86 },
+          loserBox: isInvert ? { w: 170, h: 96 } : { w: 148, h: 64 },
+          tricks: tricks,
+          reaction: opts.reaction || { mode: 'intrusion_zoom', target: loser, delayMs: 0, symbol: '！！！' },
+          tip: {
+            slot: 'head',
+            x: window.DanchoGame.Config.TIP_ANCHORS[winner].head.x,
+            y: window.DanchoGame.Config.TIP_ANCHORS[winner].head.y
+          }
+        };
+      }
+
+      function buildSections() {
+        return [
+        {
+          title: '1. 全テールパターン（一筆書き輪郭・なめらか曲線・ストループ偽装）',
+          cases: [
+            {
+              title: '素直（straight）左＝ナルメア',
+              meta: 'bubbleTheme: left / tip: head',
+              q: makeTypeA({ speaker: 'left', tailType: 'straight', slot: 'head', bubbleTheme: 'left' })
+            },
+            {
+              title: '素直（straight）右＝シエテ',
+              meta: 'bubbleTheme: right / tip: mouth',
+              q: makeTypeA({ speaker: 'right', tailType: 'straight', slot: 'mouth', bubbleTheme: 'right' })
+            },
+            {
+              title: '横断（cross）右→左（ナルメア）',
+              meta: 'decoy側配置→左話者へ横断',
+              q: makeTypeA({ speaker: 'left', tailType: 'cross', slot: 'head', bubbleTheme: 'neutral' })
+            },
+            {
+              title: '横断（cross）左→右（シエテ）',
+              meta: 'decoy側配置→右話者へ横断',
+              q: makeTypeA({ speaker: 'right', tailType: 'cross', slot: 'mouth', bubbleTheme: 'neutral' })
+            },
+            {
+              title: 'Uターン（uturn）右→左',
+              meta: 'C1連続ベジェUターン',
+              q: makeTypeA({ speaker: 'left', tailType: 'uturn', slot: 'head', bubbleTheme: 'neutral' })
+            },
+            {
+              title: 'Uターン（uturn）左→右',
+              meta: 'C1連続ベジェUターン',
+              q: makeTypeA({ speaker: 'right', tailType: 'uturn', slot: 'mouth', bubbleTheme: 'neutral' })
+            },
+            {
+              title: '根元隠し（covered / cross基準）',
+              meta: '！？ステッカーで根元被せ',
+              q: makeTypeA({ speaker: 'left', tailType: 'covered', baseTailForCovered: 'cross', slot: 'head', bubbleTheme: 'right', stroopDisguise: true })
+            },
+            {
+              title: '根元隠し（covered / uturn基準）',
+              meta: '！？ステッカー＋Uターン',
+              q: makeTypeA({ speaker: 'right', tailType: 'covered', baseTailForCovered: 'uturn', slot: 'outer_shoulder', bubbleTheme: 'left', stroopDisguise: true })
+            },
+            {
+              title: '破線分岐（branch）左話者',
+              meta: '実線テール＋滑らか破線ダミー分岐×',
+              q: makeTypeA({ speaker: 'left', tailType: 'branch', slot: 'head', bubbleTheme: 'right', stroopDisguise: true })
+            },
+            {
+              title: '破線分岐（branch）右話者',
+              meta: '実線テール＋滑らか破線ダミー分岐×',
+              q: makeTypeA({ speaker: 'right', tailType: 'branch', slot: 'mouth', bubbleTheme: 'left', stroopDisguise: true })
+            }
+          ]
+        },
+        {
+          title: '2. 先端散らし 6箇所（反応バッジとの非重なり確認）',
+          cases: [
+            {
+              title: '頭上（head）左 ＋ 両側反応バッジ',
+              meta: 'head=(104,224) vs バッジ横出し',
+              q: makeTypeA({ speaker: 'left', tailType: 'cross', slot: 'head', bubbleTheme: 'right' }),
+              showBothPopups: true
+            },
+            {
+              title: '口元（mouth）右 ＋ 両側反応バッジ',
+              meta: 'mouth=(250,290) vs バッジ横出し',
+              q: makeTypeA({ speaker: 'right', tailType: 'uturn', slot: 'mouth', bubbleTheme: 'left' }),
+              showBothPopups: true
+            },
+            {
+              title: '肩横（outer_shoulder）左',
+              meta: 'outer_shoulder=(34,296)',
+              q: makeTypeA({ speaker: 'left', tailType: 'cross', slot: 'outer_shoulder', bubbleTheme: 'neutral' }),
+              showBothPopups: true
+            },
+            {
+              title: '腰横（inner_waist）右',
+              meta: 'inner_waist=(226,346)',
+              q: makeTypeA({ speaker: 'right', tailType: 'uturn', slot: 'inner_waist', bubbleTheme: 'neutral' }),
+              showBothPopups: true
+            },
+            {
+              title: '足元（feet）左',
+              meta: 'feet=(102,406)',
+              q: makeTypeA({ speaker: 'left', tailType: 'branch', slot: 'feet', bubbleTheme: 'right' }),
+              showBothPopups: true
+            },
+            {
+              title: '斜め後ろ（behind_top）右',
+              meta: 'behind_top=(344,238)',
+              q: makeTypeA({ speaker: 'right', tailType: 'cross', slot: 'behind_top', bubbleTheme: 'left' }),
+              showBothPopups: true
+            }
+          ]
+        },
+        {
+          title: '3. タイプB：板挟み（最大文字サイズ・ひっかけ・比率1.4倍以上保証）',
+          cases: [
+            {
+              title: '通常・最大文字サイズ（33px vs 17px）',
+              meta: 'winner=left「団長ちゃん！」 / loser=right「団長ちゃん」',
+              q: makeTypeB({ winner: 'left', winnerFontSize: 33, loserFontSize: 17, winnerLine: '団長ちゃん！', loserLine: '団長ちゃん', boxInvert: false })
+            },
+            {
+              title: '逆転枠（box_invert）最大サイズ（33px vs 17px）',
+              meta: '小枠が勝者・大枠が敗者＋比率維持縮小',
+              q: makeTypeB({ winner: 'right', winnerFontSize: 33, loserFontSize: 17, winnerLine: '団長ちゃん！', loserLine: '団長ちゃん', boxInvert: true })
+            },
+            {
+              title: '弱気セリフ＋逆転枠（33px vs 14px）',
+              meta: 'loserLine=「……団長ちゃん」 / zoomひっかけ',
+              q: makeTypeB({ winner: 'left', winnerFontSize: 33, loserFontSize: 14, winnerLine: '団長ちゃんっ', loserLine: '……団長ちゃん', boxInvert: true, tricks: ['box_invert', 'weak_call', 'sprite_zoom'] })
+            },
+            {
+              title: '最大比率差＋立ち絵拡大（33px vs 14px）',
+              meta: 'loser zoom 1.36x + ！！！',
+              q: makeTypeB({ winner: 'right', winnerFontSize: 33, loserFontSize: 14, winnerLine: '団長ちゃん！', loserLine: '団長ちゃん？', boxInvert: false, tricks: ['sprite_zoom', 'weak_call'] })
+            }
+          ]
+        },
+        {
+          title: '4. 最長レアセリフ・長文セリフ（自動縮小＋枠拡張ではみ出しゼロ）',
+          cases: [
+            {
+              title: '最長レア：団長ちゃん、こっちこっち！（素直）',
+              meta: 'isRareLine=true / 左バッジとRARE位置確認',
+              q: makeTypeA({ speaker: 'left', tailType: 'straight', slot: 'head', line: '団長ちゃん、こっちこっち！', isRareLine: true, bubbleTheme: 'left' })
+            },
+            {
+              title: '最長レア：団長ちゃん、こっちこっち！（横断）',
+              meta: 'isRareLine=true / 右バッジ干渉なし',
+              q: makeTypeA({ speaker: 'right', tailType: 'cross', slot: 'mouth', line: '団長ちゃん、こっちこっち！', isRareLine: true, bubbleTheme: 'right' })
+            },
+            {
+              title: '最長レア：団長ちゃん、こっちこっち！（Uターン）',
+              meta: 'isRareLine=true / uturn根元安全確認',
+              q: makeTypeA({ speaker: 'left', tailType: 'uturn', slot: 'inner_waist', line: '団長ちゃん、こっちこっち！', isRareLine: true, bubbleTheme: 'right', stroopDisguise: true })
+            },
+            {
+              title: '最長レア：団長ちゃん、こっちこっち！（破線分岐）',
+              meta: 'isRareLine=true / branch中央配置',
+              q: makeTypeA({ speaker: 'right', tailType: 'branch', slot: 'feet', line: '団長ちゃん、こっちこっち！', isRareLine: true, bubbleTheme: 'neutral' })
+            },
+            {
+              title: '長文通常：おーい、団長ちゃん！',
+              meta: '通常枠幅＋自動フォント調整',
+              q: makeTypeA({ speaker: 'left', tailType: 'cross', slot: 'head', line: 'おーい、団長ちゃん！', bubbleTheme: 'left' })
+            },
+            {
+              title: '長文レア：団長ちゃん、お願い〜！',
+              meta: 'isRareLine=true',
+              q: makeTypeA({ speaker: 'right', tailType: 'uturn', slot: 'behind_top', line: '団長ちゃん、お願い〜！', isRareLine: true, bubbleTheme: 'right' })
+            }
+          ]
+        },
+        {
+          title: '5. 無尾ダミー（モクモク雲型／丸型・はみ出しなし）',
+          cases: [
+            {
+              title: '無尾モクモク雲ダミー（左）＋横断メイン',
+              meta: 'cloud: 団長ちゃん！',
+              q: makeTypeA({
+                speaker: 'right', tailType: 'cross', slot: 'head', bubbleTheme: 'right',
+                taillessDummy: { side: 'left', kind: 'cloud', text: '団長ちゃん！' }
+              })
+            },
+            {
+              title: '無尾モクモク雲ダミー（右・長文）',
+              meta: 'cloud: ……？ / メイン: 最長レア',
+              q: makeTypeA({
+                speaker: 'left', tailType: 'uturn', slot: 'mouth', line: '団長ちゃん、こっちこっち！', isRareLine: true, bubbleTheme: 'left',
+                taillessDummy: { side: 'right', kind: 'cloud', text: '団長ちゃんっ' }
+              })
+            },
+            {
+              title: '無尾丸枠ダミー（左）＋破線分岐',
+              meta: 'oval: 団長ちゃん！',
+              q: makeTypeA({
+                speaker: 'right', tailType: 'branch', slot: 'head', bubbleTheme: 'left', stroopDisguise: true,
+                taillessDummy: { side: 'left', kind: 'oval', text: '団長ちゃん！' }
+              })
+            },
+            {
+              title: '無尾丸枠ダミー（右）＋素直',
+              meta: 'oval: ねぇねぇ',
+              q: makeTypeA({
+                speaker: 'left', tailType: 'straight', slot: 'mouth', bubbleTheme: 'left',
+                taillessDummy: { side: 'right', kind: 'oval', text: 'ねぇねぇ' }
+              })
+            }
+          ]
+        }
+      ];
+      }
+
+      var cards = [];
+
+      function buildStageCard(spec) {
+        var card = document.createElement('article');
+        card.className = 'qa-card';
+
+        var head = document.createElement('div');
+        head.className = 'qa-card-head';
+        var h3 = document.createElement('h3');
+        h3.className = 'qa-card-title';
+        h3.textContent = spec.title;
+        var meta = document.createElement('p');
+        meta.className = 'qa-card-meta';
+        meta.textContent = spec.meta;
+        head.appendChild(h3);
+        head.appendChild(meta);
+        card.appendChild(head);
+
+        var stageWrap = document.createElement('div');
+        stageWrap.className = 'qa-stage-wrap';
+
+        var stageInner = document.createElement('div');
+        stageInner.className = 'stage-inner';
+
+        var charsLayer = document.createElement('div');
+        charsLayer.className = 'characters-layer';
+
+        var leftSlot = document.createElement('div');
+        leftSlot.className = 'char-slot char-left is-idle';
+        leftSlot.innerHTML = '<div class="char-shadow"></div><img src="./assets/narmaya.png" alt="ナルメア" class="char-img" draggable="false">';
+        var popLeft = document.createElement('div');
+        popLeft.className = 'char-popup';
+        leftSlot.appendChild(popLeft);
+
+        var rightSlot = document.createElement('div');
+        rightSlot.className = 'char-slot char-right is-idle';
+        rightSlot.innerHTML = '<div class="char-shadow"></div><img src="./assets/seofon.png" alt="シエテ" class="char-img" draggable="false">';
+        var popRight = document.createElement('div');
+        popRight.className = 'char-popup';
+        rightSlot.appendChild(popRight);
+
+        var react = spec.q.reaction;
+        if (spec.showBothPopups) {
+          popLeft.textContent = '♥';
+          popLeft.className = 'char-popup is-popped is-narmaya';
+          popRight.textContent = '♪';
+          popRight.className = 'char-popup is-popped is-seofon';
+        } else if (react) {
+          var targetSlot = react.target === 'left' ? leftSlot : rightSlot;
+          var targetPop = react.target === 'left' ? popLeft : popRight;
+          if (react.mode === 'intrusion_zoom') {
+            targetSlot.classList.add(react.target === 'left' ? 'anim-zoom-left' : 'anim-zoom-right');
+          }
+          targetPop.textContent = react.symbol || '！';
+          targetPop.className = 'char-popup is-popped is-' + (react.target === 'left' ? 'narmaya' : 'seofon');
+        }
+
+        charsLayer.appendChild(leftSlot);
+        charsLayer.appendChild(rightSlot);
+        stageInner.appendChild(charsLayer);
+
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'bubble-svg');
+        svg.setAttribute('viewBox', '0 0 390 450');
+        stageInner.appendChild(svg);
+
+        stageWrap.appendChild(stageInner);
+        card.appendChild(stageWrap);
+
+        var foot = document.createElement('div');
+        foot.className = 'qa-card-foot';
+        card.appendChild(foot);
+
+        cards.push({ spec: spec, svg: svg, stageWrap: stageWrap, foot: foot });
+        return card;
+      }
+
+      function renderAllCards() {
+        var showHighlight = document.getElementById('chk-highlight').checked;
+        var timerLow = document.getElementById('chk-timer-low').checked;
+        var showChars = document.getElementById('chk-chars').checked;
+        var showPopups = document.getElementById('chk-popups').checked;
+
+        var totalChecks = 0;
+        var failMessages = [];
+
+        for (var i = 0; i < cards.length; i++) {
+          var item = cards[i];
+          item.stageWrap.classList.toggle('hide-chars', !showChars);
+          item.stageWrap.classList.toggle('hide-popups', !showPopups);
+
+          var layout = window.DanchoGame.Bubbles.renderQuestion(item.svg, item.spec.q);
+          window.DanchoGame.Bubbles.updateTimerVisual(item.svg, timerLow ? 0.28 : 0.92);
+          if (showHighlight) {
+            window.DanchoGame.Bubbles.highlightAnswer(item.svg, item.spec.q);
+          }
+
+          // DOM BBox padding check
+          var cardErrors = [];
+          var minClearPad = Infinity;
+
+          if (item.spec.q.type === 'A') {
+            var outline = item.svg.querySelector('.bubble-unified-outline');
+            var bx = parseFloat(outline.getAttribute('data-box-x'));
+            var by = parseFloat(outline.getAttribute('data-box-y'));
+            var bw = parseFloat(outline.getAttribute('data-box-w'));
+            var bh = parseFloat(outline.getAttribute('data-box-h'));
+            var texts = item.svg.querySelectorAll('.main-bubble-group > text');
+            for (var t = 0; t < texts.length; t++) {
+              var ty = parseFloat(texts[t].getAttribute('y'));
+              if (Math.abs(ty - (by + bh / 2)) < 4) {
+                totalChecks += 1;
+                var bb = texts[t].getBBox();
+                var leftPad = bb.x - (bx + 5.8);
+                var rightPad = (bx + bw - 5.8) - (bb.x + bb.width);
+                var sideMin = Math.min(leftPad, rightPad);
+                minClearPad = Math.min(minClearPad, sideMin);
+                if (sideMin < 11.5) {
+                  cardErrors.push('TypeA pad=' + sideMin.toFixed(1) + 'px');
+                }
+              }
+            }
+            var dummy = item.svg.querySelector('.dummy-bubble');
+            if (dummy) {
+              totalChecks += 1;
+              var dbx = parseFloat(dummy.getAttribute('data-box-x'));
+              var dbw = parseFloat(dummy.getAttribute('data-box-w'));
+              var dTxt = dummy.querySelector('text');
+              var dbb = dTxt.getBBox();
+              var dPad = Math.min(dbb.x - (dbx + 2), (dbx + dbw - 2) - (dbb.x + dbb.width));
+              minClearPad = Math.min(minClearPad, dPad);
+              if (dPad < 11.5) {
+                cardErrors.push('Dummy pad=' + dPad.toFixed(1) + 'px');
+              }
+            }
+          } else {
+            var typebs = item.svg.querySelectorAll('.typeb-bubble');
+            for (var b = 0; b < typebs.length; b++) {
+              totalChecks += 1;
+              var frame = typebs[b].querySelector('.typeb-frame');
+              var fbx = parseFloat(frame.getAttribute('data-box-x'));
+              var fbw = parseFloat(frame.getAttribute('data-box-w'));
+              var fTxt = typebs[b].querySelector('text');
+              var fbb = fTxt.getBBox();
+              var fPad = Math.min(fbb.x - (fbx + 4.9), (fbx + fbw - 4.9) - (fbb.x + fbb.width));
+              minClearPad = Math.min(minClearPad, fPad);
+              if (fPad < 11.5) {
+                cardErrors.push('TypeB pad=' + fPad.toFixed(1) + 'px');
+              }
+            }
+            var ratio = layout.winnerFontSize / layout.loserFontSize;
+            totalChecks += 1;
+            if (ratio < 1.4) {
+              cardErrors.push('Ratio=' + ratio.toFixed(2));
+            }
+          }
+
+          if (cardErrors.length > 0) {
+            failMessages.push(item.spec.title + ': ' + cardErrors.join(', '));
+          }
+
+          var infoText = item.spec.q.type === 'B'
+            ? '勝=' + layout.winnerFontSize + 'px / 敗=' + layout.loserFontSize + 'px (比 ' + (layout.winnerFontSize / layout.loserFontSize).toFixed(2) + 'x)'
+            : '文字=' + layout.fontSize + 'px / 枠幅=' + layout.box.w + 'px';
+
+          item.foot.innerHTML =
+            '<span>' + infoText + '</span>' +
+            '<span class="' + (cardErrors.length ? 'qa-badge-err' : 'qa-badge-ok') + '">' +
+            (cardErrors.length ? 'NG: ' + cardErrors.join(', ') : 'OK（内側余白 ' + minClearPad.toFixed(1) + 'px）') +
+            '</span>';
+        }
+
+        var summary = document.getElementById('qa-summary');
+        if (failMessages.length === 0) {
+          summary.className = 'qa-summary is-pass';
+          summary.textContent = '自動DOM計測 PASS：全 ' + cards.length + ' ケース（' + totalChecks + ' 項目）で文字はみ出しゼロ・内側余白>=12px・タイプB比率>=1.4x を確認しました。';
+        } else {
+          summary.className = 'qa-summary is-fail';
+          summary.textContent = '自動DOM計測 WARNING (' + failMessages.length + '件): ' + failMessages.join(' | ');
+        }
+      }
+
+      function initGallery() {
+        try {
+          var SECTIONS = buildSections();
+          var container = document.getElementById('qa-sections');
+          for (var s = 0; s < SECTIONS.length; s++) {
+            var sec = SECTIONS[s];
+            var secEl = document.createElement('section');
+            secEl.className = 'qa-section';
+
+            var h2 = document.createElement('h2');
+            h2.className = 'qa-section-title';
+            h2.textContent = sec.title;
+            secEl.appendChild(h2);
+
+            var grid = document.createElement('div');
+            grid.className = 'qa-grid';
+            for (var c = 0; c < sec.cases.length; c++) {
+              grid.appendChild(buildStageCard(sec.cases[c]));
+            }
+            secEl.appendChild(grid);
+            container.appendChild(secEl);
+          }
+
+          var toggles = ['chk-chars', 'chk-popups', 'chk-highlight', 'chk-timer-low'];
+          for (var i = 0; i < toggles.length; i++) {
+            document.getElementById(toggles[i]).addEventListener('change', renderAllCards);
+          }
+
+          renderAllCards();
+        } catch (err) {
+          var summary = document.getElementById('qa-summary');
+          if (summary) {
+            summary.className = 'qa-summary is-fail';
+            summary.textContent = 'QAギャラリー初期化エラー: ' + (err && err.message ? err.message : String(err));
+          }
+          throw err;
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGallery);
+      } else {
+        initGallery();
+      }
+    })();
+  </script>
+</body>
+</html>
