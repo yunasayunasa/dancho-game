@@ -1026,12 +1026,15 @@
       renderCoveredSticker(bubbleGroup, layout.rootPt);
     }
 
-    svgEl.appendChild(bubbleGroup);
+    var frag = document.createDocumentFragment();
+    frag.appendChild(bubbleGroup);
 
-    // 7. Optional tailless dummy bubble on decoy side
+    // 7. Optional tailless dummy bubble on decoy side (single-commit same-frame draw)
     if (question.taillessDummy) {
-      renderTaillessDummy(svgEl, question.taillessDummy, box, svgEl);
+      renderTaillessDummy(frag, question.taillessDummy, box, svgEl);
     }
+
+    svgEl.appendChild(frag);
 
     return layout;
   }

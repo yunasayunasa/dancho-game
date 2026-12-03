@@ -155,8 +155,9 @@
 
     .qa-stage-wrap .char-popup.is-popped {
       animation: none;
+      transition: none;
       opacity: 1;
-      transform: translateX(-50%) scale(1);
+      transform: translateX(-50%) translateY(-4px) scale(1);
     }
 
     .qa-stage-wrap .bubble-svg.is-urgent .main-bubble-group {
@@ -498,34 +499,35 @@
         leftSlot.className = 'char-slot char-left is-idle';
         leftSlot.innerHTML = '<div class="char-shadow"></div><img src="./assets/narmaya.png" alt="ナルメア" class="char-img" draggable="false">';
         var popLeft = document.createElement('div');
-        popLeft.className = 'char-popup';
-        leftSlot.appendChild(popLeft);
+        popLeft.className = 'char-popup char-popup-left';
 
         var rightSlot = document.createElement('div');
         rightSlot.className = 'char-slot char-right is-idle';
         rightSlot.innerHTML = '<div class="char-shadow"></div><img src="./assets/seofon.png" alt="シエテ" class="char-img" draggable="false">';
         var popRight = document.createElement('div');
-        popRight.className = 'char-popup';
-        rightSlot.appendChild(popRight);
+        popRight.className = 'char-popup char-popup-right';
 
         var react = spec.q.reaction;
         if (spec.showBothPopups) {
           popLeft.textContent = '♥';
-          popLeft.className = 'char-popup is-popped is-narmaya';
+          popLeft.className = 'char-popup char-popup-left is-visible is-popped is-narmaya';
           popRight.textContent = '♪';
-          popRight.className = 'char-popup is-popped is-seofon';
+          popRight.className = 'char-popup char-popup-right is-visible is-popped is-seofon';
         } else if (react) {
           var targetSlot = react.target === 'left' ? leftSlot : rightSlot;
           var targetPop = react.target === 'left' ? popLeft : popRight;
+          var sideClass = react.target === 'left' ? 'char-popup-left' : 'char-popup-right';
           if (react.mode === 'intrusion_zoom') {
             targetSlot.classList.add(react.target === 'left' ? 'anim-zoom-left' : 'anim-zoom-right');
           }
           targetPop.textContent = react.symbol || '！';
-          targetPop.className = 'char-popup is-popped is-' + (react.target === 'left' ? 'narmaya' : 'seofon');
+          targetPop.className = 'char-popup ' + sideClass + ' is-visible is-popped is-' + (react.target === 'left' ? 'narmaya' : 'seofon');
         }
 
         charsLayer.appendChild(leftSlot);
         charsLayer.appendChild(rightSlot);
+        charsLayer.appendChild(popLeft);
+        charsLayer.appendChild(popRight);
         stageInner.appendChild(charsLayer);
 
         var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

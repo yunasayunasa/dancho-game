@@ -7,6 +7,8 @@
   var Bubbles = G.Bubbles;
   var Sound = G.Sound;
 
+  var POPUP_FADE_MS = 180;
+
   var dom = {};
   var state = {
     phase: 'title', // 'title' | 'ready' | 'active' | 'correct' | 'miss' | 'result'
@@ -22,6 +24,12 @@
     isNewBest: false,
     timers: [],
     rafId: null,
+    popups: {
+      left: { visible: false, fading: false, text: '', kindClass: '', fadeTimerId: null, nudgeTimerId: null, nudgeRafId: null },
+      right: { visible: false, fading: false, text: '', kindClass: '', fadeTimerId: null, nudgeTimerId: null, nudgeRafId: null }
+    },
+    toastTimerId: null,
+    guideTimers: { left: null, right: null },
     pointer: {
       activeId: null,
       startX: 0,
@@ -108,7 +116,11 @@
     dom.bubbleSvg.classList.remove('is-urgent');
   }
 
-  function resetCharacterPoses(idle) {
+  function getPopupNode(side) {
+    return side === 'left' ? dom.popupLeft : dom.popupRight;
+  }
+
+  function resetCharacterPoses(idle, keepPopups) {
     var classes = [
       'is-idle',
       'anim-react-left',
@@ -128,26 +140,130 @@
       dom.charLeft.classList.add('is-idle');
       dom.charRight.classList.add('is-idle');
     }
-    clearPopup('left');
-    clearPopup('right');
+    if (!keepPopups) {
+      clearPopup('left', true);
+      clearPopup('right', true);
+    }
   }
 
-  function clearPopup(side) {
-    var node = side === 'left' ? dom.popupLeft : dom.popupRight;
-    node.textContent = '';
-    node.className = 'char-popup';
+  function clearPopupNudge(ps, node) {
+    if (ps.nudgeTimerId !== null) {
+      global.clearTimeout(ps.nudgeTimerId);
+      ps.nudgeTimerId = null;
+    }
+    if (ps.nudgeRafId !== null && global.cancelAnimationFrame) {
+      global.cancelAnimationFrame(ps.nudgeRafId);
+      ps.nudgeRafId = null;
+    }
+    node.classList.remove('is-nudged');
+  }
+
+  function clearPopup(side, immediate) {
+    var ps = state.popups[side];
+    var node = getPopupNode(side);
+    clearPopupNudge(ps, node);
+
+    if (immediate) {
+      if (ps.fadeTimerId !== null) {
+        global.clearTimeout(ps.fadeTimerId);
+        ps.fadeTimerId = null;
+      }
+      ps.visible = false;
+      ps.fading = false;
+      ps.text = '';
+      ps.kindClass = '';
+      node.classList.remove('is-visible', 'is-popped', 'is-narmaya', 'is-seofon', 'is-miss');
+      node.textContent = '';
+      return;
+    }
+
+    if (!ps.visible) {
+      return;
+    }
+
+    ps.visible = false;
+    ps.fading = true;
+    node.classList.remove('is-visible', 'is-popped');
+
+    if (ps.fadeTimerId !== null) {
+      global.clearTimeout(ps.fadeTimerId);
+    }
+    ps.fadeTimerId = global.setTimeout(function () {
+      ps.fadeTimerId = null;
+      if (!ps.visible && ps.fading) {
+        ps.fading = false;
+        ps.text = '';
+        ps.kindClass = '';
+        node.textContent = '';
+        node.classList.remove('is-narmaya', 'is-seofon', 'is-miss');
+      }
+    }, POPUP_FADE_MS + 15);
   }
 
   function showPopup(side, text, kindClass) {
-    var node = side === 'left' ? dom.popupLeft : dom.popupRight;
+    var ps = state.popups[side];
+    var node = getPopupNode(side);
+    var resolvedKind = kindClass || ('is-' + (side === 'left' ? 'narmaya' : 'seofon'));
+
+    if (ps.fadeTimerId !== null) {
+      global.clearTimeout(ps.fadeTimerId);
+      ps.fadeTimerId = null;
+    }
+
+    if (ps.visible) {
+      if (ps.text === text && ps.kindClass === resolvedKind) {
+        return;
+      }
+      ps.text = text;
+      ps.kindClass = resolvedKind;
+      node.textContent = text;
+      node.classList.remove('is-narmaya', 'is-seofon', 'is-miss');
+      node.classList.add(resolvedKind);
+
+      clearPopupNudge(ps, node);
+      var triggerNudge = function () {
+        ps.nudgeRafId = null;
+        if (!ps.visible) return;
+        node.classList.add('is-nudged');
+        ps.nudgeTimerId = global.setTimeout(function () {
+          ps.nudgeTimerId = null;
+          node.classList.remove('is-nudged');
+        }, 170);
+      };
+      if (global.requestAnimationFrame) {
+        ps.nudgeRafId = global.requestAnimationFrame(triggerNudge);
+      } else {
+        triggerNudge();
+      }
+      return;
+    }
+
+    ps.visible = true;
+    ps.fading = false;
+    ps.text = text;
+    ps.kindClass = resolvedKind;
     node.textContent = text;
-    node.className = 'char-popup is-popped ' + (kindClass || ('is-' + (side === 'left' ? 'narmaya' : 'seofon')));
+    node.classList.remove('is-narmaya', 'is-seofon', 'is-miss');
+    node.classList.add(resolvedKind, 'is-visible', 'is-popped');
+  }
+
+  function clearToast() {
+    if (state.toastTimerId !== null) {
+      global.clearTimeout(state.toastTimerId);
+      state.toastTimerId = null;
+    }
+    dom.toastBanner.classList.remove('is-shown');
   }
 
   function showToast(text) {
+    if (state.toastTimerId !== null) {
+      global.clearTimeout(state.toastTimerId);
+      state.toastTimerId = null;
+    }
     dom.toastBanner.textContent = text;
     dom.toastBanner.classList.add('is-shown');
-    scheduleTimeout(function () {
+    state.toastTimerId = global.setTimeout(function () {
+      state.toastTimerId = null;
       dom.toastBanner.classList.remove('is-shown');
     }, 1150);
   }
@@ -164,13 +280,22 @@
   }
 
   function applyAtmosphere(spec) {
-    dom.body.setAttribute('data-sky', spec.skyTheme);
-    dom.speedLines.style.opacity = String(spec.speedLines);
+    if (dom.body.getAttribute('data-sky') !== spec.skyTheme) {
+      dom.body.setAttribute('data-sky', spec.skyTheme);
+    }
+    var opacityStr = String(spec.speedLines);
+    if (dom.speedLines.style.opacity !== opacityStr) {
+      dom.speedLines.style.opacity = opacityStr;
+    }
   }
 
   function applyQuestionReaction(question) {
     var react = question.reaction;
-    if (!react) return;
+    if (!react) {
+      clearPopup('left');
+      clearPopup('right');
+      return;
+    }
 
     var runReaction = function () {
       if (state.phase !== 'active' || state.question !== question) return;
@@ -185,8 +310,11 @@
     };
 
     if (react.delayMs && react.delayMs > 0) {
+      clearPopup('left');
+      clearPopup('right');
       scheduleTimeout(runReaction, react.delayMs);
     } else {
+      clearPopup(react.target === 'left' ? 'right' : 'left');
       runReaction();
     }
   }
@@ -206,7 +334,7 @@
 
   function startNextQuestion() {
     clearTimers();
-    resetCharacterPoses(false);
+    resetCharacterPoses(false, true);
     resetKnobVisual();
 
     var qNum = state.streak + 1;
@@ -249,6 +377,8 @@
     Sound.playStart();
     clearTimers();
     clearBubbles();
+    clearToast();
+    clearGuideLights();
     resetCharacterPoses(false);
 
     dom.screenTitle.classList.remove('is-visible');
@@ -269,11 +399,29 @@
     scheduleTimeout(startNextQuestion, 220);
   }
 
+  function clearGuideLights() {
+    var sides = ['left', 'right'];
+    for (var i = 0; i < sides.length; i++) {
+      var s = sides[i];
+      if (state.guideTimers[s] !== null) {
+        global.clearTimeout(state.guideTimers[s]);
+        state.guideTimers[s] = null;
+      }
+    }
+    dom.btnTapLeft.classList.remove('is-lit-left');
+    dom.btnTapRight.classList.remove('is-lit-right');
+  }
+
   function flashFlickGuide(side) {
     var guide = side === 'left' ? dom.btnTapLeft : dom.btnTapRight;
     var cls = side === 'left' ? 'is-lit-left' : 'is-lit-right';
+    if (state.guideTimers[side] !== null) {
+      global.clearTimeout(state.guideTimers[side]);
+      state.guideTimers[side] = null;
+    }
     guide.classList.add(cls);
-    scheduleTimeout(function () {
+    state.guideTimers[side] = global.setTimeout(function () {
+      state.guideTimers[side] = null;
       guide.classList.remove(cls);
     }, 180);
   }
@@ -296,13 +444,14 @@
       updateHud();
       Sound.playCorrect(state.streak);
 
-      resetCharacterPoses(false);
+      resetCharacterPoses(false, true);
       var winnerEl = chosenSide === 'left' ? dom.charLeft : dom.charRight;
       var otherSide = chosenSide === 'left' ? 'right' : 'left';
       var loserEl = otherSide === 'left' ? dom.charLeft : dom.charRight;
 
       winnerEl.classList.add('anim-happy');
       loserEl.classList.add(otherSide === 'left' ? 'anim-sad-left' : 'anim-sad-right');
+      clearPopup(otherSide);
       showPopup(chosenSide, Config.CHARACTERS[chosenSide].badge);
 
       var intervalMs = Math.max(200, question.levelSpec.intervalMs);
@@ -328,7 +477,7 @@
     var question = state.question;
     state.lastDefeatReason = Config.getDefeatReason(question, chosenSide, isTimeout);
 
-    resetCharacterPoses(false);
+    resetCharacterPoses(false, true);
     Bubbles.highlightAnswer(dom.bubbleSvg, question);
 
     if (isTimeout) {
@@ -339,6 +488,7 @@
     } else {
       var wrongEl = chosenSide === 'left' ? dom.charLeft : dom.charRight;
       wrongEl.classList.add('anim-confused');
+      clearPopup(chosenSide === 'left' ? 'right' : 'left');
       showPopup(chosenSide, '？', 'is-miss');
     }
 
@@ -419,6 +569,8 @@
     dom.btnToTitle.addEventListener('click', function () {
       clearTimers();
       clearBubbles();
+      clearToast();
+      clearGuideLights();
       resetCharacterPoses(true);
       state.phase = 'title';
       Sound.setBgmLevel(1);

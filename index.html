@@ -96,14 +96,16 @@
           <div id="char-left" class="char-slot char-left is-idle">
             <div class="char-shadow"></div>
             <img src="./assets/narmaya.png" alt="ナルメア" class="char-img" draggable="false">
-            <div id="popup-left" class="char-popup" aria-hidden="true"></div>
           </div>
 
           <div id="char-right" class="char-slot char-right is-idle">
             <div class="char-shadow"></div>
             <img src="./assets/seofon.png" alt="シエテ" class="char-img" draggable="false">
-            <div id="popup-right" class="char-popup" aria-hidden="true"></div>
           </div>
+
+          <!-- Fixed Reaction Badge Anchors (decoupled from character hop/tilt/zoom) -->
+          <div id="popup-left" class="char-popup char-popup-left" aria-hidden="true"></div>
+          <div id="popup-right" class="char-popup char-popup-right" aria-hidden="true"></div>
         </div>
 
         <!-- Unified SVG Bubble + Tail + Perimeter Timer Layer -->
