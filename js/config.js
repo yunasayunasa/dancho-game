@@ -155,8 +155,12 @@
     if (streak <= 16) return 'とんがり見極め師';
     if (streak <= 22) return '十天衆と胡蝶の板挟み';
     if (streak <= 29) return '修羅場くぐりの団長ちゃん';
+    if (streak <= 34) return '板挟みマエストロ';
     if (streak <= 39) return '全空一の聖徳太子団長';
-    return '伝説の「団長ちゃん」';
+    if (streak <= 49) return '伝説の「団長ちゃん」';
+    if (streak <= 74) return '神話の「団長ちゃん」';
+    if (streak <= 99) return '終末すら聞き分ける団長ちゃん';
+    return '伝説を超えた、真の「団長ちゃん」';
   }
 
   /**
